@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5-Digit OTP & Number Extractor</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS for Excel Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom scrollbar for list containers */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans p-3 sm:p-6 flex flex-col justify-between">
+
+    <div class="max-w-4xl mx-auto w-full bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl space-y-6">
+        
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-800 pb-4">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-sky-400 flex items-center gap-2">
+                    <i class="fa-solid fa-key text-sky-400"></i> 5-Digit OTP & Number Extractor
+                </h1>
+                <p class="text-xs text-slate-400 mt-1">Smart line-by-line parsing & auto-save (localStorage)</p>
+            </div>
+            <span class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs px-3 py-1 rounded-full font-semibold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Auto-Saved
+            </span>
+        </div>
+
+        <!-- Input & Upload Section -->
+        <div class="space-y-3">
+            <div id="dropZone" class="border-2 border-dashed border-sky-500/40 hover:border-sky-400 bg-slate-950 hover:bg-slate-900/80 rounded-xl p-4 text-center transition cursor-pointer flex flex-col items-center justify-center gap-2 group">
+                <i class="fa-solid fa-cloud-arrow-up text-2xl text-sky-400 group-hover:scale-110 transition duration-200"></i>
+                <div class="text-xs sm:text-sm font-medium text-slate-300">
+                    Drag & Drop your <span class="text-sky-400 font-semibold">.txt file</span> here, or <label for="txtFile" class="text-sky-400 underline font-semibold cursor-pointer">browse</label>
+                </div>
+                <input type="file" id="txtFile" accept=".txt,text/plain" class="hidden">
+                <span id="fileName" class="text-[11px] text-slate-400 font-mono truncate max-w-xs">No file uploaded</span>
+            </div>
+
+            <textarea id="rawInput" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs sm:text-sm font-mono focus:outline-none focus:border-sky-500 h-32 sm:h-36 resize-y transition placeholder-slate-600" placeholder="Paste lines here or upload file. Examples:
++8801712345678|48291
+01812345678 | 993821 (Skipped - 6 digits)
++8801912345678 12345
+01612345678 67890"></textarea>
+        </div>
+
+        <!-- Main Action Buttons -->
+        <div class="flex flex-wrap gap-2 sm:gap-3">
+            <button onclick="extractAndSave()" class="bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shadow-lg shadow-sky-950 flex items-center gap-2">
+                <i class="fa-solid fa-filter"></i> Extract 5-Digit OTP
+            </button>
+            <button onclick="exportTxt()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shadow-lg shadow-emerald-950 flex items-center gap-2">
+                <i class="fa-solid fa-file-lines"></i> Export .txt
+            </button>
+            <button onclick="exportExcel()" class="bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shadow-lg shadow-teal-950 flex items-center gap-2">
+                <i class="fa-solid fa-file-excel"></i> Export Excel (.xlsx)
+            </button>
+            <button onclick="clearAll()" class="bg-rose-600/80 hover:bg-rose-600 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition ml-auto flex items-center gap-2">
+                <i class="fa-solid fa-trash"></i> Clear All
+            </button>
+        </div>
+
+        <!-- Live Statistics Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-slate-950 border border-slate-800/80 p-3 rounded-xl text-center">
+                <span class="block text-[11px] text-slate-400 font-medium">Total Lines</span>
+                <strong id="totalLines" class="text-base sm:text-xl text-slate-200">0</strong>
+            </div>
+            <div class="bg-slate-950 border border-slate-800/80 p-3 rounded-xl text-center">
+                <span class="block text-[11px] text-slate-400 font-medium">Extracted (5-Digit)</span>
+                <strong id="matchedCount" class="text-base sm:text-xl text-sky-400">0</strong>
+            </div>
+            <div class="bg-slate-950 border border-slate-800/80 p-3 rounded-xl text-center">
+                <span class="block text-[11px] text-slate-400 font-medium">Checked for Export</span>
+                <strong id="checkedCount" class="text-base sm:text-xl text-emerald-400">0</strong>
+            </div>
+            <div class="bg-slate-950 border border-slate-800/80 p-3 rounded-xl text-center">
+                <span class="block text-[11px] text-slate-400 font-medium">Total Amount</span>
+                <strong id="totalAmount" class="text-base sm:text-xl text-amber-400">৳0.00</strong>
+            </div>
+        </div>
+
+        <!-- Rate Input & Summary Card -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <i class="fa-solid fa-calculator text-amber-400"></i>
+                <label for="otpRate" class="text-xs sm:text-sm font-semibold text-slate-300 whitespace-nowrap">Per OTP Rate (৳):</label>
+                <input type="number" id="otpRate" step="0.01" min="0" placeholder="0.00" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-mono text-amber-400 focus:outline-none focus:border-amber-400 w-28">
+            </div>
+            <div class="text-xs sm:text-sm font-medium text-slate-400 text-right w-full sm:w-auto border-t sm:border-t-0 border-slate-800 pt-2 sm:pt-0">
+                Calculation: <span id="calcSummary" class="text-slate-200 font-mono">0 OTPs × ৳0 = ৳0.00</span>
+            </div>
+        </div>
+
+        <!-- List Toolbar & Extracted Items -->
+        <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                    Extracted Data <span class="text-xs font-normal text-slate-400">(Click number or OTP to copy)</span>
+                </h2>
+                <div class="flex items-center gap-2">
+                    <button onclick="setAllChecks(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1.5 rounded-lg transition">
+                        Check All
+                    </button>
+                    <button onclick="setAllChecks(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1.5 rounded-lg transition">
+                        Uncheck All
+                    </button>
+                </div>
+            </div>
+
+            <!-- List Output Container -->
+            <div id="rowsContainer" class="bg-slate-950 border border-slate-800 rounded-xl p-3 max-h-80 overflow-y-auto space-y-2">
+                <div class="text-center text-slate-500 py-10 text-xs">
+                    No 5-digit OTP entries found yet. Upload or paste text above and click "Extract".
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-emerald-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-xl opacity-0 pointer-events-none translate-y-3 transition duration-300 z-50 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check"></i> <span id="toastMsg">Action Done!</span>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'otp5_tool_export_v1';
+
+        const rawInput = document.getElementById('rawInput');
+        const txtFile = document.getElementById('txtFile');
+        const fileNameEl = document.getElementById('fileName');
+        const dropZone = document.getElementById('dropZone');
+        const rowsContainer = document.getElementById('rowsContainer');
+        const otpRateInput = document.getElementById('otpRate');
+
+        let state = {
+            rawText: '',
+            totalLines: 0,
+            otpRate: 0,
+            items: [] // { id, number, otp, checked }
+        };
+
+        // On Load Restore State
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            setupDragAndDrop();
+        });
+
+        // Live input handling
+        rawInput.addEventListener('input', () => {
+            state.rawText = rawInput.value;
+            extractLines(false);
+            saveState();
+        });
+
+        // Rate Input handling
+        otpRateInput.addEventListener('input', () => {
+            state.otpRate = parseFloat(otpRateInput.value) || 0;
+            updateStats();
+            saveState();
+        });
+
+        // File upload handling
+        txtFile.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // Drag and Drop implementation
+        function setupDragAndDrop() {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+                document.body.addEventListener(eventName, preventDefaults, false);
+            });
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.add('border-sky-400', 'bg-slate-900');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.remove('border-sky-400', 'bg-slate-900');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files && files.length > 0) {
+                    handleFile(files[0]);
+                }
+            }, false);
+
+            dropZone.addEventListener('click', (e) => {
+                if (e.target !== txtFile && e.target.tagName !== 'LABEL') {
+                    txtFile.click();
+                }
+            });
+        }
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function handleFile(file) {
+            if (!file) return;
+            fileNameEl.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const text = ev.target.result || '';
+                rawInput.value = text;
+                state.rawText = text;
+                extractLines(false);
+                saveState();
+                showToast('File loaded and processed!');
+            };
+            reader.onerror = (err) => {
+                console.error("FileReader Error: ", err);
+                showToast('Failed to read file!');
+            };
+
+            // Read text safely across browser/local file system environments
+            try {
+                reader.readAsText(file, 'UTF-8');
+            } catch (err) {
+                console.error("File Read Exception: ", err);
+                showToast('Error opening file!');
+            }
+        }
+
+        // Line Parser for 5-digit OTP & Phone Number
+        function parseLine(line) {
+            const clean = line.trim();
+            if (!clean) return null;
+
+            let numberPart = '';
+            let otpPart = '';
+
+            if (clean.includes('|')) {
+                const parts = clean.split('|');
+                otpPart = (parts.pop() || '').trim();
+                numberPart = parts.join('|').trim();
+            } else {
+                const tokens = clean.split(/[\s\t]+/).filter(Boolean);
+                if (tokens.length < 2) return null;
+                otpPart = tokens.pop().trim();
+                numberPart = tokens.join(' ').trim();
+            }
+
+            // Strict 5-digit OTP verification
+            if (!/^\d{5}$/.test(otpPart)) {
+                return null;
+            }
+
+            numberPart = numberPart.replace(/\s+/g, '');
+            if (!numberPart) return null;
+
+            return { number: numberPart, otp: otpPart };
+        }
+
+        // Trigger manual extraction
+        function extractAndSave() {
+            state.rawText = rawInput.value;
+            extractLines(true);
+            saveState();
+            showToast('Extracted 5-digit items!');
+        }
+
+        // Processing Logic
+        function extractLines(keepExistingChecks) {
+            const lines = rawInput.value.split(/\r?\n/);
+            const nonEmptyLines = lines.filter(l => l.trim().length > 0);
+            state.totalLines = nonEmptyLines.length;
+
+            const prevMap = new Map();
+            if (keepExistingChecks && Array.isArray(state.items)) {
+                state.items.forEach(it => {
+                    prevMap.set(`${it.number}|${it.otp}`, it.checked);
+                });
+            }
+
+            const extracted = [];
+            nonEmptyLines.forEach((line, idx) => {
+                const parsed = parseLine(line);
+                if (parsed) {
+                    const key = `${parsed.number}|${parsed.otp}`;
+                    const isChecked = prevMap.has(key) ? prevMap.get(key) : true;
+                    extracted.push({
+                        id: `${idx}_${parsed.number}_${parsed.otp}`,
+                        number: parsed.number,
+                        otp: parsed.otp,
+                        checked: isChecked
+                    });
+                }
+            });
+
+            state.items = extracted;
+            renderRows();
+            updateStats();
+        }
+
+        // Render line items in the list
+        function renderRows() {
+            if (!state.items || state.items.length === 0) {
+                rowsContainer.innerHTML = '<div class="text-center text-slate-500 py-10 text-xs">No 5-digit OTP entries found yet.</div>';
+                return;
+            }
+
+            rowsContainer.innerHTML = '';
+            state.items.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-900 border border-slate-800/80 hover:border-slate-700 rounded-xl p-2.5 transition gap-2';
+
+                const left = document.createElement('div');
+                left.className = 'flex items-center gap-2.5 flex-wrap';
+
+                // Checkbox
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = Boolean(item.checked);
+                checkbox.className = 'w-4 h-4 rounded accent-emerald-500 cursor-pointer';
+                checkbox.addEventListener('change', () => {
+                    item.checked = checkbox.checked;
+                    updateStats();
+                    saveState();
+                });
+
+                // Index Tag
+                const idxSpan = document.createElement('span');
+                idxSpan.className = 'text-xs text-slate-500 font-mono min-w-[24px]';
+                idxSpan.textContent = `#${index + 1}`;
+
+                // Number Pill (Click to copy)
+                const numPill = document.createElement('button');
+                numPill.className = 'bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-mono font-semibold px-2.5 py-1 rounded-lg transition active:scale-95 flex items-center gap-1.5';
+                numPill.title = 'Click to copy number';
+                numPill.innerHTML = `<i class="fa-solid fa-phone text-[10px]"></i> ${item.number}`;
+                numPill.addEventListener('click', () => {
+                    copyValue(item.number, `Copied Number: ${item.number}`);
+                });
+
+                // OTP Pill (Click to copy)
+                const otpPill = document.createElement('button');
+                otpPill.className = 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-mono font-semibold px-2.5 py-1 rounded-lg transition active:scale-95 flex items-center gap-1.5';
+                otpPill.title = 'Click to copy 5-digit OTP';
+                otpPill.innerHTML = `<i class="fa-solid fa-lock text-[10px]"></i> ${item.otp}`;
+                otpPill.addEventListener('click', () => {
+                    copyValue(item.otp, `Copied OTP: ${item.otp}`);
+                });
+
+                left.appendChild(checkbox);
+                left.appendChild(idxSpan);
+                left.appendChild(numPill);
+                left.appendChild(otpPill);
+
+                row.appendChild(left);
+                rowsContainer.appendChild(row);
+            });
+        }
+
+        // Bulk Selection Toggle
+        function setAllChecks(checkedVal) {
+            state.items.forEach(item => {
+                item.checked = checkedVal;
+            });
+            renderRows();
+            updateStats();
+            saveState();
+        }
+
+        // Counter Stats Handler
+        function updateStats() {
+            const checkedNum = state.items.filter(i => i.checked).length;
+            const rate = parseFloat(otpRateInput.value) || 0;
+            const totalAmt = checkedNum * rate;
+
+            document.getElementById('totalLines').textContent = state.totalLines || 0;
+            document.getElementById('matchedCount').textContent = state.items.length;
+            document.getElementById('checkedCount').textContent = checkedNum;
+            document.getElementById('totalAmount').textContent = `৳${totalAmt.toFixed(2)}`;
+            document.getElementById('calcSummary').textContent = `${checkedNum} OTPs × ৳${rate} = ৳${totalAmt.toFixed(2)}`;
+        }
+
+        // Export as .txt file with Total Amount & Summary
+        function exportTxt() {
+            const checkedItems = state.items.filter(i => i.checked);
+            if (checkedItems.length === 0) {
+                showToast('Please check at least one item to export!');
+                return;
+            }
+
+            const rate = parseFloat(otpRateInput.value) || 0;
+            const totalAmt = checkedItems.length * rate;
+
+            let txtContent = checkedItems.map(i => `${i.number}|${i.otp}`).join('\n');
+            
+            // Append Report Footer
+            txtContent += `\n\n========================================\n`;
+            txtContent += `SUMMARY REPORT\n`;
+            txtContent += `Total Checked OTPs : ${checkedItems.length}\n`;
+            txtContent += `Per OTP Rate       : ৳${rate.toFixed(2)}\n`;
+            txtContent += `Total Amount       : ৳${totalAmt.toFixed(2)}\n`;
+            txtContent += `========================================`;
+
+            const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `OTP_Report_${new Date().toISOString().slice(0,10)}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${checkedItems.length} items to .txt!`);
+        }
+
+        // Export as Excel (.xlsx) file using SheetJS with Total Row
+        function exportExcel() {
+            const checkedItems = state.items.filter(i => i.checked);
+            if (checkedItems.length === 0) {
+                showToast('Please check at least one item to export!');
+                return;
+            }
+
+            const rate = parseFloat(otpRateInput.value) || 0;
+            const totalAmt = checkedItems.length * rate;
+
+            // Prepare formatted sheet data
+            const excelData = checkedItems.map((item, index) => ({
+                'SL': index + 1,
+                'Phone Number': item.number,
+                'OTP Code (5-Digit)': item.otp,
+                'Rate': rate,
+                'Amount': rate
+            }));
+
+            // Append Total Summary Row at the bottom
+            excelData.push({}); // Empty spacing row
+            excelData.push({
+                'SL': 'SUMMARY',
+                'Phone Number': `Total OTPs: ${checkedItems.length}`,
+                'OTP Code (5-Digit)': `Per OTP Rate: ৳${rate}`,
+                'Rate': 'Total Amount:',
+                'Amount': totalAmt
+            });
+
+            const worksheet = XLSX.utils.json_to_sheet(excelData);
+            
+            // Set auto column widths
+            worksheet['!cols'] = [
+                { wch: 10 }, // SL / SUMMARY
+                { wch: 22 }, // Number / Count
+                { wch: 22 }, // OTP / Rate Info
+                { wch: 15 }, // Rate
+                { wch: 15 }  // Amount
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "OTP Report");
+
+            XLSX.writeFile(workbook, `OTP_Report_${new Date().toISOString().slice(0,10)}.xlsx`);
+            showToast(`Exported ${checkedItems.length} items to Excel!`);
+        }
+
+        // Clipboard Copy Helper (Fixed for iframe permissions policy)
+        function copyValue(text, msg) {
+            try {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.top = "0";
+                textArea.style.left = "0";
+                textArea.style.position = "fixed";
+                textArea.style.opacity = "0";
+
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+
+                const successful = document.execCommand('copy');
+                document.body.removeChild(textArea);
+
+                if (successful) {
+                    showToast(msg);
+                } else {
+                    showToast('Failed to copy!');
+                }
+            } catch (err) {
+                console.error('Copy fallback failed:', err);
+                showToast('Copy failed!');
+            }
+        }
+
+        // LocalStorage Save & Restore
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                state = {
+                    rawText: parsed.rawText || '',
+                    totalLines: parsed.totalLines || 0,
+                    otpRate: parsed.otpRate || 0,
+                    items: Array.isArray(parsed.items) ? parsed.items : []
+                };
+
+                rawInput.value = state.rawText;
+                otpRateInput.value = state.otpRate || '';
+                renderRows();
+                updateStats();
+            } catch (err) {
+                console.error('Failed to restore saved data:', err);
+            }
+        }
+
+        // Reset Tool State
+        function clearAll() {
+            localStorage.removeItem(STORAGE_KEY);
+            state = {
+                rawText: '',
+                totalLines: 0,
+                otpRate: 0,
+                items: []
+            };
+            rawInput.value = '';
+            otpRateInput.value = '';
+            txtFile.value = '';
+            fileNameEl.textContent = 'No file uploaded';
+            renderRows();
+            updateStats();
+            showToast('All data cleared!');
+        }
+
+        // Toast Popup Trigger
+<!-- ... existing code -->
