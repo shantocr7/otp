@@ -1,894 +1,392 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>5-Digit OTP & Number Extractor</title>
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        body {
-            background-color: #0b1120;
-            color: #f1f5f9;
-            padding: 20px;
-            min-height: 100vh;
-        }
-        .container {
-            max-width: 940px;
-            margin: 0 auto;
-            background: #111827;
-            border: 1px solid #1f2937;
-            border-radius: 14px;
-            padding: 24px;
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
-        }
-        .header {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 18px;
-            padding-bottom: 14px;
-            border-bottom: 1px solid #1f2937;
-        }
-        .header h2 {
-            font-size: 20px;
-            color: #38bdf8;
-        }
-        .badge {
-            background: rgba(16, 185, 129, 0.14);
-            color: #6ee7b7;
-            border: 1px solid rgba(16, 185, 129, 0.35);
-            padding: 5px 12px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-        .drop-zone {
-            border: 2px dashed #334155;
-            background: #090d16;
-            border-radius: 12px;
-            padding: 18px;
-            text-align: center;
-            margin-bottom: 14px;
-            transition: 0.2s;
-        }
-        .drop-zone.dragover {
-            border-color: #38bdf8;
-            background: rgba(56, 189, 248, 0.08);
-        }
-        .drop-zone p {
-            color: #94a3b8;
-            font-size: 13.5px;
-            margin-bottom: 10px;
-        }
-        .upload-actions {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-        }
-        .file-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #1e293b;
-            border: 1px solid #38bdf8;
-            color: #e2e8f0;
-            padding: 8px 16px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 13.5px;
-            font-weight: 600;
-        }
-        .file-btn:hover {
-            background: #0f172a;
-        }
-        .file-name {
-            font-size: 13px;
-            color: #7dd3fc;
-        }
-        textarea {
-            width: 100%;
-            background: #090d16;
-            color: #f8fafc;
-            border: 1px solid #273549;
-            border-radius: 10px;
-            padding: 12px;
-            font-size: 13.5px;
-            line-height: 1.5;
-            resize: vertical;
-            outline: none;
-            font-family: Consolas, Monaco, monospace;
-        }
-        textarea:focus {
-            border-color: #38bdf8;
-        }
-        #rawInput {
-            min-height: 130px;
-        }
-        .rate-row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 12px;
-            margin-top: 14px;
-            background: #090d16;
-            border: 1px solid #1e293b;
-            padding: 12px 14px;
-            border-radius: 10px;
-        }
-        .rate-row label {
-            font-size: 13.5px;
-            font-weight: 600;
-            color: #e2e8f0;
-        }
-        .rate-input {
-            width: 140px;
-            background: #111827;
-            color: #f8fafc;
-            border: 1px solid #334155;
-            border-radius: 8px;
-            padding: 8px 10px;
-            font-size: 14px;
-            font-weight: 600;
-            outline: none;
-            font-family: Consolas, Monaco, monospace;
-        }
-        .rate-input:focus {
-            border-color: #38bdf8;
-        }
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin: 14px 0 20px;
-        }
-        button {
-            border: none;
-            border-radius: 8px;
-            padding: 10px 15px;
-            font-size: 13.5px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: 0.18s;
-            color: #fff;
-        }
-        .btn-primary {
-            background: #0284c7;
-        }
-        .btn-primary:hover {
-            background: #0369a1;
-        }
-        .btn-success {
-            background: #059669;
-        }
-        .btn-success:hover {
-            background: #047857;
-        }
-        .btn-warning {
-            background: #d97706;
-        }
-        .btn-warning:hover {
-            background: #b45309;
-        }
-        .btn-danger {
-            background: #be123c;
-        }
-        .btn-danger:hover {
-            background: #9f1239;
-        }
-        .stats-bar {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 10px;
-            margin-bottom: 18px;
-        }
-        .stat-card {
-            background: #090d16;
-            border: 1px solid #1e293b;
-            border-radius: 10px;
-            padding: 11px 14px;
-        }
-        .stat-card span {
-            display: block;
-            font-size: 12px;
-            color: #94a3b8;
-            margin-bottom: 3px;
-        }
-        .stat-card strong {
-            font-size: 18px;
-            color: #38bdf8;
-        }
-        .stat-card strong.amount {
-            color: #34d399;
-        }
-        .list-toolbar {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-        .list-toolbar h3 {
-            font-size: 15px;
-            color: #e2e8f0;
-        }
-        .select-actions {
-            display: flex;
-            gap: 8px;
-        }
-        .btn-sm {
-            padding: 6px 11px;
-            font-size: 12px;
-            border-radius: 6px;
-            background: #1e293b;
-            color: #e2e8f0;
-        }
-        .btn-sm:hover {
-            background: #334155;
-        }
-        .rows-box {
-            background: #090d16;
-            border: 1px solid #1e293b;
-            border-radius: 10px;
-            padding: 10px;
-            max-height: 360px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .empty-msg {
-            text-align: center;
-            color: #64748b;
-            padding: 24px 10px;
-            font-size: 13.5px;
-        }
-        .item-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            background: #111827;
-            border: 1px solid #1f2937;
-            border-radius: 8px;
-            padding: 9px 12px;
-        }
-        .item-left {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .item-index {
-            font-size: 12px;
-            color: #64748b;
-            min-width: 28px;
-            font-family: Consolas, monospace;
-        }
-        input[type="checkbox"] {
-            width: 17px;
-            height: 17px;
-            accent-color: #10b981;
-            cursor: pointer;
-        }
-        .clickable-pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 5px 10px;
-            border-radius: 6px;
-            font-family: Consolas, Monaco, monospace;
-            font-size: 13.5px;
-            font-weight: 600;
-            cursor: pointer;
-            user-select: none;
-        }
-        .num-pill {
-            background: rgba(56, 189, 248, 0.13);
-            color: #7dd3fc;
-            border: 1px solid rgba(56, 189, 248, 0.28);
-        }
-        .num-pill:hover {
-            background: rgba(56, 189, 248, 0.24);
-        }
-        .otp-pill {
-            background: rgba(16, 185, 129, 0.14);
-            color: #6ee7b7;
-            border: 1px solid rgba(16, 185, 129, 0.3);
-        }
-        .otp-pill:hover {
-            background: rgba(16, 185, 129, 0.25);
-        }
-        .report-section {
-            margin-top: 22px;
-            padding-top: 18px;
-            border-top: 1px solid #1f2937;
-            display: none;
-        }
-        .report-section.active {
-            display: block;
-        }
-        .report-head {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-        .report-head h3 {
-            font-size: 15px;
-            color: #fbbf24;
-        }
-        #reportOut {
-            min-height: 170px;
-            background: #05080f;
-        }
-        .toast {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background: #10b981;
-            color: #052e16;
-            font-weight: 700;
-            padding: 10px 16px;
-            border-radius: 8px;
-            font-size: 13px;
-            opacity: 0;
-            pointer-events: none;
-            transform: translateY(10px);
-            transition: 0.2s;
-            z-index: 999;
-        }
-        .toast.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-Digit OTP Extractor &amp; Checked Report Tool</title>
+<style>
+:root{--bg:#0b1120;--panel:#111827;--line:#1f2a3d;--line2:#2b3a54;--text:#e5eaf3;--mute:#8b97ad;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding:20px}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:18px}
+h1{font-size:1.35rem;margin:0;font-weight:650}
+header p{margin:0;color:var(--mute);font-size:.88rem}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.panel h2{font-size:.95rem;margin:0 0 12px;font-weight:600}
+.drop{border:2px dashed var(--line2);border-radius:8px;padding:22px 12px;text-align:center;color:var(--mute);cursor:pointer;transition:.15s}
+.drop:hover,.drop.over,.drop:focus-visible{border-color:var(--acc);color:var(--text);background:#0e1a2e;outline:none}
+.drop b{color:var(--acc)}
+textarea{width:100%;min-height:190px;margin-top:12px;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:10px;font:13px/1.5 var(--mono);resize:vertical}
+textarea:focus,input[type=number]:focus{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:inherit;font-size:.86rem;font-weight:550;background:#172036;color:var(--text);border:1px solid var(--line2);border-radius:7px;padding:8px 13px;cursor:pointer;transition:.12s}
+button:hover{border-color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.primary{background:var(--acc);color:#04202e;border-color:var(--acc)}
+button.danger{color:var(--bad)}
+button.danger:hover{border-color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+label.rate{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:.86rem}
+input[type=number]{width:110px;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:7px;padding:7px 9px;font:14px var(--mono)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat span{display:block;color:var(--mute);font-size:.78rem}
+.stat strong{font:600 1.45rem var(--mono)}
+.stat.amt strong{color:var(--ok)}
+.list{max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item.off{opacity:.5}
+.idx{width:44px;color:var(--mute);font:12px var(--mono);flex:none}
+.item input[type=checkbox]{width:17px;height:17px;accent-color:var(--acc);flex:none;cursor:pointer}
+.pill{font:600 13px var(--mono);border:1px solid var(--line2);background:#0f192c;border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--text);user-select:all}
+.pill:hover{border-color:var(--acc)}
+.pill.otp{color:var(--warn);letter-spacing:.08em}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font:13px/1.55 var(--mono);max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.hidden{display:none!important}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#0f2a24;color:var(--ok);border:1px solid #145a46;padding:9px 16px;border-radius:8px;font-size:.86rem;opacity:0;pointer-events:none;transition:.2s;z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.err{background:#2a1111;color:var(--bad);border-color:#5a1f1f}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
+<div class="wrap">
+<header><h1>5-Digit OTP Extractor &amp; Checked Report Tool</h1><p>Only lines with exactly 5-digit codes are kept.</p></header>
 
-<div class="container">
-    <div class="header">
-        <h2>5-Digit OTP Extractor & Report Tool</h2>
-        <span class="badge">LocalStorage Saved</span>
-    </div>
-
-    <div class="drop-zone" id="dropZone">
-        <p>Drag &amp; drop a <strong>.txt</strong> file here, or choose from your computer</p>
-        <div class="upload-actions">
-            <label class="file-btn" for="txtFile">Choose .txt File</label>
-            <input type="file" id="txtFile" accept=".txt,text/plain" style="display:none;">
-            <span class="file-name" id="fileName">No file selected</span>
-        </div>
-    </div>
-
-    <textarea id="rawInput" placeholder="Paste or type lines here (e.g.):
-+8801712345678| 48291
-01812345678|993821
-+8801912345678 | 12345
-01612345678 67890"></textarea>
-
-    <div class="rate-row">
-        <label for="perOtpRate">Per OTP Rate:</label>
-        <input type="number" id="perOtpRate" class="rate-input" step="0.01" min="0" value="0" placeholder="0.00">
-    </div>
-
-    <div class="controls">
-        <button class="btn-primary" onclick="extractAndSave()">Extract 5-Digit</button>
-        <button class="btn-warning" onclick="generateReport()">Export Report (Checked)</button>
-        <button class="btn-success" onclick="exportTxtReport()">Download .txt</button>
-        <button class="btn-primary" onclick="exportExcelReport()">Download .xlsx</button>
-        <button class="btn-danger" onclick="clearAll()">Clear All</button>
-    </div>
-
-    <div class="stats-bar">
-        <div class="stat-card">
-            <span>Total Lines</span>
-            <strong id="totalLines">0</strong>
-        </div>
-        <div class="stat-card">
-            <span>5-Digit OTP Found</span>
-            <strong id="matchedCount">0</strong>
-        </div>
-        <div class="stat-card">
-            <span>Checked OTPs</span>
-            <strong id="checkedCount">0</strong>
-        </div>
-        <div class="stat-card">
-            <span>Total Amount</span>
-            <strong class="amount" id="totalAmount">0.00</strong>
-        </div>
-    </div>
-
-    <div class="list-toolbar">
-        <h3>Extracted List (Click Number or OTP to Copy)</h3>
-        <div class="select-actions">
-            <button class="btn-sm" onclick="setAllChecks(true)">Check All</button>
-            <button class="btn-sm" onclick="setAllChecks(false)">Uncheck All</button>
-        </div>
-    </div>
-
-    <div class="rows-box" id="rowsContainer">
-        <div class="empty-msg">No 5-digit OTP items extracted yet.</div>
-    </div>
-
-    <div class="report-section" id="reportSection">
-        <div class="report-head">
-            <h3>Export Report (Checked Items + Total Amount)</h3>
-            <div class="select-actions">
-                <button class="btn-sm" onclick="copyReport()">Copy Report</button>
-                <button class="btn-success btn-sm" onclick="exportTxtReport()">Download .txt</button>
-                <button class="btn-primary btn-sm" onclick="exportExcelReport()">Download .xlsx</button>
-            </div>
-        </div>
-        <textarea id="reportOut" readonly placeholder="Checked report will appear here..."></textarea>
-    </div>
+<div class="stats">
+  <div class="stat"><span>Total lines</span><strong id="sLines">0</strong></div>
+  <div class="stat"><span>5-digit OTP found</span><strong id="sFound">0</strong></div>
+  <div class="stat"><span>Checked OTPs</span><strong id="sChecked">0</strong></div>
+  <div class="stat amt"><span>Total amount</span><strong id="sAmt">0.00</strong></div>
 </div>
 
-<div class="toast" id="toast">Copied!</div>
+<div class="grid">
+  <section>
+    <div class="panel">
+      <h2>Input</h2>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose or drop a .txt file">Drop a <b>.txt</b> file here, or click to choose</div>
+      <input type="file" id="file" accept=".txt,text/plain" class="hidden">
+      <textarea id="raw" spellcheck="false" placeholder="Paste lines here:&#10;+8801712345678|48213&#10;01812345678 | 90817&#10;01912345678 55421"></textarea>
+      <div class="row">
+        <button class="primary" id="btnExtract">Extract OTPs</button>
+        <label class="rate">Per OTP rate <input type="number" id="rate" min="0" step="any" value="0"></label>
+        <button class="danger" id="btnClear">Clear all</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="panel">
+      <h2>Extracted list</h2>
+      <div class="row" style="margin:0 0 12px">
+        <button id="btnAll">Check all</button>
+        <button id="btnNone">Uncheck all</button>
+        <button class="primary" id="btnReport">Export report (checked)</button>
+      </div>
+      <div class="list" id="list"><div class="empty">Nothing extracted yet. Add input and click Extract OTPs.</div></div>
+    </div>
+
+    <div class="panel hidden" id="reportPanel">
+      <h2>Report</h2>
+      <pre id="report"></pre>
+      <div class="row">
+        <button id="btnCopy">Copy report</button>
+        <button id="btnTxt">Download .txt</button>
+        <button id="btnXlsx">Download .xlsx</button>
+        <button id="btnHide">Hide</button>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-    const STORAGE_KEY = 'otp5_extractor_full_v3';
+(function () {
+  "use strict";
+  var KEY = "otpExtractorState.v1";
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { raw: "", rate: "", lines: 0, items: [], reportOpen: false, reportText: "" };
+  var el = {
+    raw: $("raw"), rate: $("rate"), list: $("list"), drop: $("drop"), file: $("file"),
+    report: $("report"), reportPanel: $("reportPanel"), toast: $("toast")
+  };
 
-    const dropZone = document.getElementById('dropZone');
-    const txtFile = document.getElementById('txtFile');
-    const fileNameEl = document.getElementById('fileName');
-    const rawInput = document.getElementById('rawInput');
-    const perOtpRateInput = document.getElementById('perOtpRate');
-    const rowsContainer = document.getElementById('rowsContainer');
-    const reportSection = document.getElementById('reportSection');
-    const reportOut = document.getElementById('reportOut');
+  /* ---------- storage ---------- */
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+  }
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (s && typeof s === "object") {
+        state.raw = String(s.raw || "");
+        state.rate = s.rate === undefined ? "" : String(s.rate);
+        state.lines = +s.lines || 0;
+        state.items = Array.isArray(s.items) ? s.items.filter(function (i) { return i && i.n && i.o; })
+          .map(function (i) { return { n: String(i.n), o: String(i.o), c: !!i.c }; }) : [];
+        state.reportOpen = !!s.reportOpen;
+        state.reportText = String(s.reportText || "");
+      }
+    } catch (e) { /* ignore corrupt state */ }
+  }
 
-    let state = {
-        rawText: '',
-        totalLines: 0,
-        rate: 0,
-        items: [],
-        reportText: '',
-        reportVisible: false
-    };
+  /* ---------- helpers ---------- */
+  var toastTimer;
+  function toast(msg, isErr) {
+    el.toast.textContent = msg;
+    el.toast.className = "show" + (isErr ? " err" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.className = ""; }, 1600);
+  }
+  function rateVal() {
+    var r = parseFloat(el.rate.value);
+    return isFinite(r) && r > 0 ? r : 0;
+  }
+  function fmt(n) {
+    var s = (Math.round(n * 1e6) / 1e6).toFixed(6).replace(/0+$/, "");
+    var dot = s.indexOf(".");
+    var dec = dot === -1 ? 0 : s.length - dot - 1;
+    return dec >= 2 ? s : n.toFixed(2);
+  }
+  function checkedItems() { return state.items.filter(function (i) { return i.c; }); }
+  function total() { return checkedItems().length * rateVal(); }
 
-    window.addEventListener('DOMContentLoaded', () => {
-        loadFromStorage();
+  function copyText(text, label) {
+    function ok() { toast("Copied " + label); }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:-1000px;opacity:0";
+      document.body.appendChild(ta); ta.select();
+      var done = false;
+      try { done = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      done ? ok() : toast("Copy failed", true);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else { fallback(); }
+  }
+
+  /* ---------- parsing ---------- */
+  function cleanNumber(s) {
+    var plus = s.charAt(0) === "+";
+    var digits = s.replace(/\D/g, "");
+    return digits ? (plus ? "+" : "") + digits : "";
+  }
+  function parse(text) {
+    var out = [], lines = 0;
+    text.split(/\r\n|\r|\n/).forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      lines++;
+      var t = line.split(/[|\t\s,;]+/).filter(Boolean);
+      if (t.length < 2) return;
+      var otp = t[t.length - 1];
+      if (!/^\d{5}$/.test(otp)) return;
+      var num = cleanNumber(t.slice(0, -1).join(""));
+      if (!num) return;
+      out.push({ n: num, o: otp, c: true });
     });
+    return { items: out, lines: lines };
+  }
 
-    // File input handler
-    txtFile.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (file) {
-            readTextFile(file);
-        }
-        e.target.value = '';
+  /* ---------- report ---------- */
+  function buildReport() {
+    var c = checkedItems();
+    var body = c.map(function (i) { return i.n + "|" + i.o; }).join("\n");
+    return (body ? body + "\n\n" : "") +
+      "----- Summary -----\n" +
+      "Total Checked OTPs: " + c.length + "\n" +
+      "Per OTP Rate: " + fmt(rateVal()) + "\n" +
+      "Total Amount: " + fmt(total());
+  }
+  function refreshReport() {
+    if (!state.reportOpen) return;
+    state.reportText = buildReport();
+    el.report.textContent = state.reportText;
+  }
+  function showReport(open) {
+    state.reportOpen = open;
+    el.reportPanel.classList.toggle("hidden", !open);
+    if (open) refreshReport(); else state.reportText = "";
+  }
+
+  /* ---------- rendering ---------- */
+  function renderStats() {
+    $("sLines").textContent = state.lines;
+    $("sFound").textContent = state.items.length;
+    $("sChecked").textContent = checkedItems().length;
+    $("sAmt").textContent = fmt(total());
+  }
+  function renderList() {
+    el.list.textContent = "";
+    if (!state.items.length) {
+      var e = document.createElement("div");
+      e.className = "empty";
+      e.textContent = state.lines ? "No lines with a valid 5-digit OTP were found." : "Nothing extracted yet. Add input and click Extract OTPs.";
+      el.list.appendChild(e);
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    state.items.forEach(function (it, i) {
+      var row = document.createElement("div");
+      row.className = "item" + (it.c ? "" : " off");
+      row.dataset.i = i;
+      var idx = document.createElement("span"); idx.className = "idx"; idx.textContent = "#" + (i + 1);
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = it.c;
+      cb.setAttribute("aria-label", "Include entry " + (i + 1));
+      var n = document.createElement("button"); n.type = "button"; n.className = "pill num"; n.dataset.copy = "n"; n.textContent = it.n;
+      n.title = "Click to copy number";
+      var o = document.createElement("button"); o.type = "button"; o.className = "pill otp"; o.dataset.copy = "o"; o.textContent = it.o;
+      o.title = "Click to copy OTP";
+      row.append(idx, cb, n, o);
+      frag.appendChild(row);
     });
+    el.list.appendChild(frag);
+  }
+  function update() { renderStats(); refreshReport(); save(); }
 
-    // Drag and drop handlers
-    ['dragenter', 'dragover'].forEach(eventName => {
-        dropZone.addEventListener(eventName, (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            dropZone.classList.add('dragover');
-        });
-    });
-
-    ['dragleave', 'drop'].forEach(eventName => {
-        dropZone.addEventListener(eventName, (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            dropZone.classList.remove('dragover');
-        });
-    });
-
-    dropZone.addEventListener('drop', (e) => {
-        const files = e.dataTransfer && e.dataTransfer.files;
-        if (files && files.length > 0) {
-            readTextFile(files[0]);
+  /* ---------- actions ---------- */
+  function extract() {
+    var r = parse(el.raw.value);
+    state.raw = el.raw.value;
+    state.items = r.items;
+    state.lines = r.lines;
+    renderList(); update();
+    toast(r.items.length ? "Found " + r.items.length + " valid OTP" + (r.items.length > 1 ? "s" : "") : "No 5-digit OTPs found", !r.items.length);
+  }
+  function setAll(v) {
+    state.items.forEach(function (i) { i.c = v; });
+    renderList(); update();
+  }
+  function readFile(file) {
+    if (!file) return;
+    function done(text) { el.raw.value = text; extract(); }
+    function viaReader() {
+      var fr = new FileReader();
+      fr.onload = function () { done(String(fr.result)); };
+      fr.onerror = function () { toast("Could not read file", true); };
+      fr.readAsText(file, "UTF-8");
+    }
+    if (typeof file.text === "function") {
+      file.text().then(done, viaReader);
+    } else { viaReader(); }
+  }
+  function download(name, mime, data) {
+    var blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function stamp() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes());
+  }
+  function exportXlsx() {
+    var c = checkedItems();
+    if (!c.length) { toast("No checked items to export", true); return; }
+    var rows = [["Number", "OTP"]].concat(c.map(function (i) { return [i.n, i.o]; }));
+    rows.push([], ["Total Checked OTPs", c.length], ["Per OTP Rate", rateVal()], ["Total Amount", Math.round(total() * 1e6) / 1e6]);
+    var name = "otp-report-" + stamp();
+    if (window.XLSX && XLSX.utils && XLSX.writeFile) {
+      try {
+        var ws = XLSX.utils.aoa_to_sheet(rows);
+        ws["!cols"] = [{ wch: 22 }, { wch: 12 }];
+        for (var r = 1; r <= c.length; r++) {
+          ["A", "B"].forEach(function (col) { var cell = ws[col + (r + 1)]; if (cell) { cell.t = "s"; cell.z = "@"; } });
         }
-    });
-
-    function readTextFile(file) {
-        fileNameEl.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
-
-        if (typeof file.text === 'function') {
-            file.text().then(text => {
-                applyLoadedText(text);
-            }).catch(() => {
-                fallbackFileReader(file);
-            });
-        } else {
-            fallbackFileReader(file);
-        }
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Checked OTPs");
+        XLSX.writeFile(wb, name + ".xlsx");
+        toast("Excel report downloaded");
+        return;
+      } catch (e) { /* fall through to CSV */ }
     }
+    var csv = rows.map(function (r) {
+      return r.map(function (v) {
+        v = v === undefined ? "" : String(v);
+        return /^[+0]/.test(v) && /^\+?\d+$/.test(v) && v.length > 1 ? '="' + v + '"' : '"' + v.replace(/"/g, '""') + '"';
+      }).join(",");
+    }).join("\r\n");
+    download(name + ".csv", "text/csv;charset=utf-8", "\ufeff" + csv);
+    toast("Excel library unavailable offline: downloaded CSV instead");
+  }
+  function clearAll() {
+    state = { raw: "", rate: "", lines: 0, items: [], reportOpen: false, reportText: "" };
+    el.raw.value = ""; el.rate.value = ""; el.file.value = "";
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    showReport(false); renderList(); renderStats();
+    toast("Cleared");
+  }
 
-    function fallbackFileReader(file) {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-            applyLoadedText(String(ev.target && ev.target.result ? ev.target.result : ''));
-        };
-        reader.readAsText(file, 'UTF-8');
-    }
+  /* ---------- events ---------- */
+  $("btnExtract").onclick = extract;
+  $("btnClear").onclick = clearAll;
+  $("btnAll").onclick = function () { setAll(true); };
+  $("btnNone").onclick = function () { setAll(false); };
+  $("btnReport").onclick = function () {
+    if (!checkedItems().length) { toast("Check at least one item first", true); return; }
+    showReport(true); save();
+    el.reportPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+  $("btnHide").onclick = function () { showReport(false); save(); };
+  $("btnCopy").onclick = function () { copyText(buildReport(), "report"); };
+  $("btnTxt").onclick = function () { download("otp-report-" + stamp() + ".txt", "text/plain;charset=utf-8", buildReport()); toast("Text report downloaded"); };
+  $("btnXlsx").onclick = exportXlsx;
 
-    function applyLoadedText(text) {
-        rawInput.value = text;
-        state.rawText = text;
-        extractLines(false);
-        saveToStorage();
-        showToast('File loaded & extracted!');
-    }
+  el.raw.addEventListener("input", function () { state.raw = el.raw.value; save(); });
+  el.rate.addEventListener("input", function () { state.rate = el.rate.value; update(); });
 
-    rawInput.addEventListener('input', () => {
-        state.rawText = rawInput.value;
-        extractLines(false);
-        saveToStorage();
-    });
+  el.list.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-copy]");
+    if (!b) return;
+    var it = state.items[+b.closest(".item").dataset.i];
+    if (it) copyText(b.dataset.copy === "n" ? it.n : it.o, b.dataset.copy === "n" ? "number" : "OTP");
+  });
+  el.list.addEventListener("change", function (e) {
+    if (e.target.type !== "checkbox") return;
+    var row = e.target.closest(".item"), it = state.items[+row.dataset.i];
+    if (!it) return;
+    it.c = e.target.checked;
+    row.classList.toggle("off", !it.c);
+    update();
+  });
 
-    perOtpRateInput.addEventListener('input', () => {
-        const parsedRate = parseFloat(perOtpRateInput.value);
-        state.rate = Number.isFinite(parsedRate) && parsedRate >= 0 ? parsedRate : 0;
-        updateStats();
-        if (state.reportVisible) {
-            buildReportText();
-        }
-        saveToStorage();
-    });
+  el.drop.addEventListener("click", function () { el.file.click(); });
+  el.drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.file.click(); } });
+  el.file.addEventListener("change", function () { readFile(el.file.files[0]); el.file.value = ""; });
+  ["dragenter", "dragover"].forEach(function (t) {
+    el.drop.addEventListener(t, function (e) { e.preventDefault(); el.drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (t) {
+    el.drop.addEventListener(t, function (e) { e.preventDefault(); el.drop.classList.remove("over"); });
+  });
+  el.drop.addEventListener("drop", function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) readFile(f);
+  });
+  // Stop the browser from navigating to a file dropped outside the drop zone
+  ["dragover", "drop"].forEach(function (t) { window.addEventListener(t, function (e) { e.preventDefault(); }); });
 
-    function parseLine(line) {
-        const clean = line.trim();
-        if (!clean) return null;
-
-        let numberPart = '';
-        let otpPart = '';
-
-        if (clean.includes('|')) {
-            const parts = clean.split('|');
-            otpPart = (parts.pop() || '').trim();
-            numberPart = parts.join('|').trim();
-        } else {
-            const tokens = clean.split(/[\s\t]+/).filter(Boolean);
-            if (tokens.length < 2) return null;
-            otpPart = tokens.pop().trim();
-            numberPart = tokens.join(' ').trim();
-        }
-
-        if (!/^\d{5}$/.test(otpPart)) {
-            return null;
-        }
-
-        numberPart = numberPart.replace(/\s+/g, '');
-        if (!numberPart) return null;
-
-        return { number: numberPart, otp: otpPart };
-    }
-
-    function extractAndSave() {
-        state.rawText = rawInput.value;
-        extractLines(true);
-        saveToStorage();
-        showToast('5-digit items extracted!');
-    }
-
-    function extractLines(keepExistingChecks) {
-        const lines = rawInput.value.split(/\r?\n/);
-        const nonEmptyLines = lines.filter(l => l.trim().length > 0);
-        state.totalLines = nonEmptyLines.length;
-
-        const prevMap = new Map();
-        if (keepExistingChecks && Array.isArray(state.items)) {
-            state.items.forEach(item => {
-                prevMap.set(`${item.number}|${item.otp}`, Boolean(item.checked));
-            });
-        }
-
-        const extracted = [];
-        nonEmptyLines.forEach((line, idx) => {
-            const parsed = parseLine(line);
-            if (parsed) {
-                const key = `${parsed.number}|${parsed.otp}`;
-                const isChecked = prevMap.has(key) ? prevMap.get(key) : true;
-                extracted.push({
-                    id: `${idx}_${parsed.number}_${parsed.otp}`,
-                    number: parsed.number,
-                    otp: parsed.otp,
-                    checked: isChecked
-                });
-            }
-        });
-
-        state.items = extracted;
-        renderRows();
-        updateStats();
-    }
-
-    function renderRows() {
-        if (!state.items || state.items.length === 0) {
-            rowsContainer.innerHTML = '<div class="empty-msg">No 5-digit OTP items found.</div>';
-            return;
-        }
-
-        rowsContainer.innerHTML = '';
-        state.items.forEach((item, index) => {
-            const row = document.createElement('div');
-            row.className = 'item-row';
-
-            const left = document.createElement('div');
-            left.className = 'item-left';
-
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.checked = Boolean(item.checked);
-            checkbox.addEventListener('change', () => {
-                item.checked = checkbox.checked;
-                updateStats();
-                if (state.reportVisible) {
-                    buildReportText();
-                }
-                saveToStorage();
-            });
-
-            const idxSpan = document.createElement('span');
-            idxSpan.className = 'item-index';
-            idxSpan.textContent = `#${index + 1}`;
-
-            const numPill = document.createElement('span');
-            numPill.className = 'clickable-pill num-pill';
-            numPill.title = 'Click to copy Number';
-            numPill.textContent = item.number;
-            numPill.addEventListener('click', () => {
-                copyText(item.number, `Number copied: ${item.number}`);
-            });
-
-            const otpPill = document.createElement('span');
-            otpPill.className = 'clickable-pill otp-pill';
-            otpPill.title = 'Click to copy 5-digit OTP';
-            otpPill.textContent = item.otp;
-            otpPill.addEventListener('click', () => {
-                copyText(item.otp, `OTP copied: ${item.otp}`);
-            });
-
-            left.appendChild(checkbox);
-            left.appendChild(idxSpan);
-            left.appendChild(numPill);
-            left.appendChild(otpPill);
-            row.appendChild(left);
-            rowsContainer.appendChild(row);
-        });
-    }
-
-    function setAllChecks(value) {
-        state.items.forEach(item => {
-            item.checked = value;
-        });
-        renderRows();
-        updateStats();
-        if (state.reportVisible) {
-            buildReportText();
-        }
-        saveToStorage();
-    }
-
-    function getCheckedItems() {
-        return state.items.filter(item => item.checked);
-    }
-
-    function getCurrentRate() {
-        const r = parseFloat(perOtpRateInput.value);
-        return Number.isFinite(r) && r >= 0 ? r : 0;
-    }
-
-    function updateStats() {
-        const checkedItems = getCheckedItems();
-        const rate = getCurrentRate();
-        const totalAmt = checkedItems.length * rate;
-
-        document.getElementById('totalLines').textContent = state.totalLines || 0;
-        document.getElementById('matchedCount').textContent = state.items.length;
-        document.getElementById('checkedCount').textContent = checkedItems.length;
-        document.getElementById('totalAmount').textContent = totalAmt.toFixed(2);
-    }
-
-    function buildReportText() {
-        const checkedItems = getCheckedItems();
-        const rate = getCurrentRate();
-        const totalAmt = checkedItems.length * rate;
-
-        const lines = checkedItems.map(item => `${item.number}|${item.otp}`);
-        lines.push('');
-        lines.push('--- SUMMARY ---');
-        lines.push(`Total Checked OTPs: ${checkedItems.length}`);
-        lines.push(`Per OTP Rate: ${rate.toFixed(2)}`);
-        lines.push(`Total Amount: ${totalAmt.toFixed(2)}`);
-
-        state.reportText = lines.join('\n');
-        reportOut.value = state.reportText;
-    }
-
-    function generateReport() {
-        state.reportVisible = true;
-        buildReportText();
-        reportSection.classList.add('active');
-        saveToStorage();
-        showToast('Report generated!');
-    }
-
-    function copyReport() {
-        if (!reportOut.value.trim()) {
-            showToast('Nothing in report to copy!');
-            return;
-        }
-        copyText(reportOut.value, 'Report copied!');
-    }
-
-    function exportTxtReport() {
-        const checkedItems = getCheckedItems();
-        if (checkedItems.length === 0) {
-            showToast('No checked items to export!');
-            return;
-        }
-        buildReportText();
-        reportSection.classList.add('active');
-        state.reportVisible = true;
-        saveToStorage();
-
-        const blob = new Blob([state.reportText], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'checked_5digit_otp_report.txt';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Downloaded .txt report!');
-    }
-
-    function exportExcelReport() {
-        const checkedItems = getCheckedItems();
-        if (checkedItems.length === 0) {
-            showToast('No checked items to export!');
-            return;
-        }
-
-        const rate = getCurrentRate();
-        const totalAmt = checkedItems.length * rate;
-
-        if (typeof XLSX !== 'undefined') {
-            const rows = checkedItems.map((item, i) => ({
-                SL: i + 1,
-                Number: item.number,
-                '5-Digit OTP': item.otp,
-                Rate: rate,
-                Amount: rate
-            }));
-
-            rows.push({
-                SL: '',
-                Number: 'Total Checked OTPs',
-                '5-Digit OTP': checkedItems.length,
-                Rate: 'Total Amount',
-                Amount: Number(totalAmt.toFixed(2))
-            });
-
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, '5Digit_OTP_Report');
-            XLSX.writeFile(wb, 'checked_5digit_otp_report.xlsx');
-            showToast('Downloaded .xlsx report!');
-        } else {
-            // CSV fallback if offline without CDN
-            const csvRows = ['SL,Number,5-Digit OTP,Rate,Amount'];
-            checkedItems.forEach((item, i) => {
-                csvRows.push(`${i + 1},"${item.number}","${item.otp}",${rate.toFixed(2)},${rate.toFixed(2)}`);
-            });
-            csvRows.push(`,"Total Checked OTPs",${checkedItems.length},"Total Amount",${totalAmt.toFixed(2)}`);
-            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'checked_5digit_otp_report.csv';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('Downloaded .csv report!');
-        }
-    }
-
-    function copyText(text, msg) {
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
-        } else {
-            fallbackCopy(text, msg);
-        }
-    }
-
-    function fallbackCopy(text, msg) {
-        const helper = document.createElement('textarea');
-        helper.value = text;
-        helper.style.position = 'fixed';
-        helper.style.opacity = '0';
-        document.body.appendChild(helper);
-        helper.select();
-        try {
-            document.execCommand('copy');
-            showToast(msg);
-        } catch (err) {
-            showToast('Copy failed');
-        }
-        document.body.removeChild(helper);
-    }
-
-    function saveToStorage() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function loadFromStorage() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return;
-            const parsed = JSON.parse(raw);
-            state = {
-                rawText: parsed.rawText || '',
-                totalLines: parsed.totalLines || 0,
-                rate: typeof parsed.rate === 'number' ? parsed.rate : 0,
-                items: Array.isArray(parsed.items) ? parsed.items : [],
-                reportText: parsed.reportText || '',
-                reportVisible: Boolean(parsed.reportVisible)
-            };
-
-            rawInput.value = state.rawText;
-            perOtpRateInput.value = state.rate;
-            renderRows();
-            updateStats();
-
-            if (state.reportVisible) {
-                buildReportText();
-                reportSection.classList.add('active');
-            }
-        } catch (err) {
-            console.error('Storage load error:', err);
-        }
-    }
-
-    function clearAll() {
-        localStorage.removeItem(STORAGE_KEY);
-        state = {
-            rawText: '',
-            totalLines: 0,
-            rate: 0,
-            items: [],
-            reportText: '',
-            reportVisible: false
-        };
-        rawInput.value = '';
-        perOtpRateInput.value = '0';
-        fileNameEl.textContent = 'No file selected';
-        reportOut.value = '';
-        reportSection.classList.remove('active');
-        renderRows();
-        updateStats();
-        showToast('All data cleared!');
-    }
-
-    let toastTimer;
-    function showToast(msg) {
-        const toast = document.getElementById('toast');
-        toast.textContent = msg;
-        toast.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-            toast.classList.remove('show');
-        }, 1800);
-    }
+  /* ---------- init ---------- */
+  load();
+  el.raw.value = state.raw;
+  el.rate.value = state.rate;
+  renderList();
+  renderStats();
+  if (state.reportOpen) { el.reportPanel.classList.remove("hidden"); refreshReport(); }
+})();
 </script>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async onerror="/* offline: CSV fallback is used */"></script>
 </body>
 </html>
